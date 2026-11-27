@@ -12,18 +12,17 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 // import com.fasterxml.jackson.databind.ObjectMapper;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 // Specify the controller class you want to test
 // This indicates to spring boot to only load UsersController into the context
@@ -44,7 +43,7 @@ public class MyControllerIntegrationTests {
         private ProductRepository productRepository;
 
         @Test
-        public void processOrderShouldReturn() throws Exception {
+        public void shouldProcessOrderAndUpdateProducts() throws Exception {
                 List<Product> allProducts = createProducts();
                 Set<Product> orderItems = new HashSet<Product>(allProducts);
                 Order order = createOrder(orderItems);
@@ -55,6 +54,20 @@ public class MyControllerIntegrationTests {
                                 .andExpect(status().isOk());
                 Order resultOrder = orderRepository.findById(order.getId()).get();
                 assertEquals(resultOrder.getId(), order.getId());
+
+                // Verify persisted stock
+                assertEquals(29, productRepository.findById(allProducts.get(0).getId()).get().getAvailable());
+                assertEquals(0, productRepository.findById(allProducts.get(1).getId()).get().getAvailable());
+                assertEquals(29, productRepository.findById(allProducts.get(2).getId()).get().getAvailable());
+                assertEquals(0, productRepository.findById(allProducts.get(3).getId()).get().getAvailable());
+                assertEquals(29, productRepository.findById(allProducts.get(4).getId()).get().getAvailable());
+                assertEquals(30, productRepository.findById(allProducts.get(5).getId()).get().getAvailable());
+
+                // Verify notifications
+                verify(notificationService).sendDelayNotification(10, "USB Dongle");
+                verify(notificationService).sendExpirationNotification("Milk", allProducts.get(3).getExpiryDate());
+                verify(notificationService).sendOutOfStockNotification("Grapes");
+                verifyNoMoreInteractions(notificationService);
         }
 
         private static Order createOrder(Set<Product> products) {
