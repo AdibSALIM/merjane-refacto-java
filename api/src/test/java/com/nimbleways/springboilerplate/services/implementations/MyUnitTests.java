@@ -107,7 +107,7 @@ public class MyUnitTests {
         );
 
         // WHEN
-        productService.handleExpiredProduct(product);
+        productService.handleExpirableProduct(product);
 
         // THEN
         assertEquals(4, product.getAvailable());
@@ -124,7 +124,7 @@ public class MyUnitTests {
         );
 
         // WHEN
-        productService.handleExpiredProduct(product);
+        productService.handleExpirableProduct(product);
 
         // THEN
         assertEquals(0, product.getAvailable());
@@ -142,7 +142,7 @@ public class MyUnitTests {
         );
 
         // WHEN
-        productService.handleExpiredProduct(product);
+        productService.handleExpirableProduct(product);
 
         // THEN
         assertEquals(0, product.getAvailable());

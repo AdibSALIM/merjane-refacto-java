@@ -11,38 +11,42 @@ import com.nimbleways.springboilerplate.repositories.ProductRepository;
 @Service
 public class ProductService {
 
-    @Autowired
-    ProductRepository pr;
+    private final ProductRepository productRepository;
+    private final NotificationService notificationService;
 
     @Autowired
-    NotificationService ns;
+    public ProductService(ProductRepository productRepository,
+                          NotificationService notificationService) {
+        this.productRepository = productRepository;
+        this.notificationService = notificationService;
+    }
 
     public void notifyDelay(int leadTime, Product p) {
         p.setLeadTime(leadTime);
-        pr.save(p);
-        ns.sendDelayNotification(leadTime, p.getName());
+        productRepository.save(p);
+        notificationService.sendDelayNotification(leadTime, p.getName());
     }
 
     public void handleSeasonalProduct(Product p) {
         if (LocalDate.now().plusDays(p.getLeadTime()).isAfter(p.getSeasonEndDate())) {
-            ns.sendOutOfStockNotification(p.getName());
+            notificationService.sendOutOfStockNotification(p.getName());
             p.setAvailable(0);
-            pr.save(p);
+            productRepository.save(p);
         } else if (p.getSeasonStartDate().isAfter(LocalDate.now())) {
-            ns.sendOutOfStockNotification(p.getName());
-            pr.save(p);
+            notificationService.sendOutOfStockNotification(p.getName());
+            productRepository.save(p);
         } else {
             notifyDelay(p.getLeadTime(), p);
         }
     }
 
-    public void handleExpiredProduct(Product p) {
+    public void handleExpirableProduct(Product p) {
         if (p.getAvailable() > 0 && p.getExpiryDate().isAfter(LocalDate.now())) {
             decrementStock(p);
         } else {
-            ns.sendExpirationNotification(p.getName(), p.getExpiryDate());
+            notificationService.sendExpirationNotification(p.getName(), p.getExpiryDate());
             p.setAvailable(0);
-            pr.save(p);
+            productRepository.save(p);
         }
     }
 
@@ -67,7 +71,7 @@ public class ProductService {
                 break;
 
             case "EXPIRABLE":
-                handleExpiredProduct(product);
+                handleExpirableProduct(product);
                 break;
 
             default:
@@ -77,6 +81,6 @@ public class ProductService {
 
     private void decrementStock(Product product) {
         product.setAvailable(product.getAvailable() - 1);
-        pr.save(product);
+        productRepository.save(product);
     }
 }
